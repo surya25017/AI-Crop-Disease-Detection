@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}{{ t('history_title') }} — AgroAI{% endblock %}
+{% block page_heading %}{{ t('history_title') }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h4 class="fw-bold mb-1">{{ t('history_title') }}</h4>
+    <p class="text-muted small mb-0">Review saved CNN detections, filter results, or select any 2 scans to compare side-by-side.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <button type="button" id="compareBtn" class="btn btn-agro-outline" disabled>
+      <i class="fa-solid fa-code-compare me-1"></i>Compare (0/2)
+    </button>
+    <a href="{{ url_for('detect') }}" class="btn btn-agro">
+      <i class="fa-solid fa-plus me-1"></i>New Scan
+    </a>
+  </div>
+</div>
+
+<!-- Filter Bar -->
+<form method="GET" action="{{ url_for('history') }}" class="agro-card p-3 mb-4">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold mb-1">Search</label>
+      <input type="text" name="q" class="form-control form-control-sm" value="{{ filters.q }}" placeholder="{{ t('search_placeholder') }}">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold mb-1">Crop</label>
+      <select name="crop_id" class="form-select form-select-sm">
+        <option value="">{{ t('filter_all_crops') }}</option>
+        {% for c in crops %}
+          <option value="{{ c.id }}" {{ 'selected' if filters.crop_id == c.id else '' }}>{{ c.localized_name(lang) }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold mb-1">Status</label>
+      <select name="status" class="form-select form-select-sm">
+        <option value="">{{ t('filter_all_status') }}</option>
+        <option value="healthy" {{ 'selected' if filters.status == 'healthy' else '' }}>Healthy</option>
+        <option value="infected" {{ 'selected' if filters.status == 'infected' else '' }}>Infected</option>
+        <option value="uncertain" {{ 'selected' if filters.status == 'uncertain' else '' }}>Uncertain / Unknown</option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold mb-1">From Date</label>
+      <input type="date" name="date_from" class="form-control form-control-sm" value="{{ filters.date_from }}">
+    </div>
+    <div class="col-md-3 d-flex gap-2">
+      <button type="submit" class="btn btn-sm btn-agro flex-grow-1">{{ t('filter_btn') }}</button>
+      <a href="{{ url_for('history') }}" class="btn btn-sm btn-light border">{{ t('reset_btn') }}</a>
+    </div>
+  </div>
+</form>
+
+<div class="agro-card overflow-hidden">
+  {% if records %}
+  <div class="table-responsive">
+    <table class="table table-agro table-hover mb-0">
+      <thead>
+        <tr>
+          <th class="text-center" style="width:48px;"><i class="fa-solid fa-code-compare" title="Select 2 to compare"></i></th>
+          <th>Leaf</th>
+          <th>Crop</th>
+          <th>Predicted Disease</th>
+          <th>Confidence</th>
+          <th>Status</th>
+          <th>Date &amp; Time</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in records %}
+        <tr>
+          <td class="text-center">
+            <input type="checkbox" class="form-check-input compare-check"
+                   data-img="{{ url_for('static', filename=r.image.file_path) }}"
+                   data-crop="{{ r.crop.localized_name(lang) if r.crop else 'Unknown' }}"
+                   data-disease="{{ r.disease.localized('name', lang) if r.disease else r.predicted_label }}"
+                   data-confidence="{{ '%.1f'|format(r.confidence_score) }}"
+                   data-healthy="{{ 'true' if r.is_healthy else 'false' }}"
+                   data-date="{{ r.detected_at.strftime('%Y-%m-%d %H:%M') }}">
+          </td>
+          <td><img src="{{ url_for('static', filename=r.image.file_path) }}" alt="Leaf" class="thumb-img"></td>
+          <td class="fw-semibold">{{ r.crop.localized_name(lang) if r.crop else 'Unknown' }}</td>
+          <td>
+            <div class="fw-semibold">{{ r.disease.localized('name', lang) if r.disease else r.predicted_label }}</div>
+            {% if r.is_low_confidence %}
+              <span class="badge badge-soft-warning" style="font-size:0.65rem;">Low Confidence</span>
+            {% endif %}
+          </td>
+          <td><span class="fw-bold">{{ '%.1f'|format(r.confidence_score) }}%</span></td>
+          <td>
+            {% if r.is_unknown_image %}
+              <span class="badge badge-soft-warning rounded-pill px-2">Unknown</span>
+            {% elif r.is_healthy %}
+              <span class="badge badge-soft-success rounded-pill px-2">Healthy</span>
+            {% else %}
+              <span class="badge badge-soft-danger rounded-pill px-2">Infected</span>
+            {% endif %}
+          </td>
+          <td class="small text-muted">{{ r.detected_at.strftime('%Y-%m-%d %H:%M') }}</td>
+          <td class="text-end text-nowrap">
+            <a href="{{ url_for('result_detail', detection_id=r.id) }}" class="btn btn-sm btn-agro-outline" title="View Result"><i class="fa-solid fa-eye"></i></a>
+            <a href="{{ url_for('report_pdf', detection_id=r.id) }}" class="btn btn-sm btn-outline-danger" title="Download PDF"><i class="fa-solid fa-file-pdf"></i></a>
+            <form method="POST" action="{{ url_for('delete_detection', detection_id=r.id) }}" class="d-inline" onsubmit="return confirm('Delete this detection record?');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm btn-light border text-danger" title="Delete"><i class="fa-solid fa-trash"></i></button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="text-center py-5 text-muted">
+    <i class="fa-solid fa-folder-open fa-3x mb-3 opacity-25"></i>
+    <p class="mb-0">{{ t('no_data_yet') }}</p>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Side-by-Side Comparison Modal -->
+<div class="modal fade" id="compareModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content rounded-4 border-0 shadow">
+      <div class="modal-header border-bottom">
+        <h5 class="modal-title fw-bold"><i class="fa-solid fa-code-compare text-success me-2"></i>Side-by-Side Leaf Comparison</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-3" id="compareModalBody"></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

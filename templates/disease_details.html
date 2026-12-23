@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% set public_layout = not current_user %}
+{% block title %}{{ disease.localized('name', lang) }} — AgroAI{% endblock %}
+{% block page_heading %}{{ disease.localized('name', lang) }}{% endblock %}
+
+{% macro detail_body() %}
+<nav aria-label="breadcrumb" class="mb-3">
+  <ol class="breadcrumb small">
+    <li class="breadcrumb-item"><a href="{{ url_for('diseases_catalog') }}" class="text-success">{{ t('nav_diseases') }}</a></li>
+    <li class="breadcrumb-item active">{{ disease.localized('name', lang) }}</li>
+  </ol>
+</nav>
+
+<div class="agro-card p-4 p-md-5 mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+    <div>
+      <span class="badge badge-soft-success rounded-pill px-3 py-1 mb-2">
+        <i class="fa-solid {{ disease.crop.image_icon }} me-1"></i>{{ disease.crop.localized_name(lang) }}
+      </span>
+      <h2 class="fw-bold mb-1">{{ disease.localized('name', lang) }}</h2>
+      {% if disease.model_class_name %}
+        <small class="text-muted">CNN Class ID: <code>{{ disease.model_class_name }}</code></small>
+      {% endif %}
+    </div>
+    <span class="badge bg-{{ disease.severity_badge }} rounded-pill px-3 py-2 fs-6">
+      Severity: {{ disease.severity_level }}
+    </span>
+  </div>
+
+  <p class="text-muted">{{ disease.localized('description', lang) }}</p>
+
+  <div class="row g-4 mt-2">
+    <div class="col-md-6">
+      <div class="p-3 rounded-3 h-100" style="background:var(--agro-mint-bg);">
+        <h6 class="fw-bold text-success"><i class="fa-solid fa-magnifying-glass me-2"></i>Symptoms</h6>
+        <p class="small mb-0">{{ disease.localized('symptoms', lang) }}</p>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="p-3 rounded-3 h-100 bg-light">
+        <h6 class="fw-bold text-dark"><i class="fa-solid fa-biohazard me-2 text-warning"></i>Possible Causes</h6>
+        <p class="small mb-0">{{ disease.localized('causes', lang) }}</p>
+      </div>
+    </div>
+    <div class="col-12">
+      <div class="p-3 rounded-3 border bg-white">
+        <h6 class="fw-bold text-success"><i class="fa-solid fa-shield-heart me-2"></i>Prevention Methods</h6>
+        <p class="small mb-0">{{ disease.localized('prevention_methods', lang) }}</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="d-flex flex-wrap gap-2 mt-4">
+    <a href="{{ url_for('treatments', disease_id=disease.id) }}" class="btn btn-agro">
+      <i class="fa-solid fa-prescription-bottle-medical me-2"></i>{{ t('view_treatment') }}
+    </a>
+    <a href="{{ url_for('detect') }}" class="btn btn-agro-outline">
+      <i class="fa-solid fa-microscope me-2"></i>{{ t('hero_cta_detect') }}
+    </a>
+  </div>
+</div>
+
+{% if related %}
+<h5 class="fw-bold mb-3">Other Conditions for {{ disease.crop.localized_name(lang) }}</h5>
+<div class="row g-3">
+  {% for rd in related %}
+  <div class="col-md-4">
+    <a href="{{ url_for('disease_details', disease_id=rd.id) }}" class="agro-card agro-card-hover p-3 d-block h-100 text-dark">
+      <span class="badge bg-{{ rd.severity_badge }} rounded-pill mb-2">{{ rd.severity_level }}</span>
+      <h6 class="fw-bold mb-1">{{ rd.localized('name', lang) }}</h6>
+      <small class="text-muted">{{ rd.localized('description', lang)[:85] }}...</small>
+    </a>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endmacro %}
+
+{% block content %}{{ detail_body() }}{% endblock %}
+{% block public_content %}<div class="container py-5">{{ detail_body() }}</div>{% endblock %}

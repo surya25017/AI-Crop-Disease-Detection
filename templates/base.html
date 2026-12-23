@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}" data-bs-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>{% block title %}{{ t('app_name') }} — {{ t('app_tagline') }}{% endblock %}</title>
+  <script>
+    (function () {
+      try {
+        var pref = localStorage.getItem("agroai-theme") || "system";
+        var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        var resolved = pref === "dark" || (pref === "system" && prefersDark) ? "dark" : "light";
+        document.documentElement.setAttribute("data-bs-theme", resolved);
+        document.documentElement.setAttribute("data-theme-pref", pref);
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/agro-logo.svg') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+  {% set ep = request.endpoint or '' %}
+
+  {% if current_user and not public_layout|default(false) %}
+    <!-- Authenticated SaaS Shell with Sidebar -->
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+    <div class="app-shell">
+      <aside class="app-sidebar" id="appSidebar">
+        <a href="{{ url_for('index') }}" class="brand-mark">
+          <img src="{{ url_for('static', filename='images/agro-logo.svg') }}" alt="AgroAI Logo">
+          <div>
+            <div class="lh-1">{{ t('app_name') }}</div>
+            <small class="fw-normal opacity-75" style="font-size:0.68rem;">{{ t('app_tagline') }}</small>
+          </div>
+        </a>
+
+        <div class="sidebar-section-label">Workspace</div>
+        <a href="{{ url_for('dashboard') }}" class="sidebar-link {{ 'active' if ep == 'dashboard' else '' }}">
+          <i class="fa-solid fa-gauge-high"></i><span>{{ t('nav_dashboard') }}</span>
+        </a>
+        <a href="{{ url_for('detect') }}" class="sidebar-link {{ 'active' if ep in ('detect', 'result_detail') else '' }}">
+          <i class="fa-solid fa-microscope"></i><span>{{ t('nav_detect') }}</span>
+        </a>
+        <a href="{{ url_for('history') }}" class="sidebar-link {{ 'active' if ep in ('history', 'report_view') else '' }}">
+          <i class="fa-solid fa-clock-rotate-left"></i><span>{{ t('nav_history') }}</span>
+        </a>
+
+        <div class="sidebar-section-label">Knowledge Base</div>
+        <a href="{{ url_for('diseases_catalog') }}" class="sidebar-link {{ 'active' if ep in ('diseases_catalog', 'disease_details') else '' }}">
+          <i class="fa-solid fa-book-medical"></i><span>{{ t('nav_diseases') }}</span>
+        </a>
+        <a href="{{ url_for('treatments') }}" class="sidebar-link {{ 'active' if ep == 'treatments' else '' }}">
+          <i class="fa-solid fa-prescription-bottle-medical"></i><span>{{ t('nav_treatments') }}</span>
+        </a>
+
+        {% if current_user.is_admin %}
+          <div class="sidebar-section-label">Administration</div>
+          <a href="{{ url_for('admin_dashboard') }}" class="sidebar-link {{ 'active' if ep == 'admin_dashboard' else '' }}">
+            <i class="fa-solid fa-shield-halved"></i><span>{{ t('nav_admin') }}</span>
+          </a>
+          <a href="{{ url_for('admin_users') }}" class="sidebar-link {{ 'active' if ep == 'admin_users' else '' }}">
+            <i class="fa-solid fa-users"></i><span>{{ t('nav_admin_users') }}</span>
+          </a>
+          <a href="{{ url_for('admin_crops') }}" class="sidebar-link {{ 'active' if ep == 'admin_crops' else '' }}">
+            <i class="fa-solid fa-seedling"></i><span>{{ t('nav_admin_crops') }}</span>
+          </a>
+          <a href="{{ url_for('admin_diseases') }}" class="sidebar-link {{ 'active' if ep == 'admin_diseases' else '' }}">
+            <i class="fa-solid fa-virus"></i><span>{{ t('nav_admin_diseases') }}</span>
+          </a>
+          <a href="{{ url_for('admin_treatments') }}" class="sidebar-link {{ 'active' if ep == 'admin_treatments' else '' }}">
+            <i class="fa-solid fa-hand-holding-medical"></i><span>{{ t('nav_admin_treatments') }}</span>
+          </a>
+          <a href="{{ url_for('admin_detections') }}" class="sidebar-link {{ 'active' if ep == 'admin_detections' else '' }}">
+            <i class="fa-solid fa-table-list"></i><span>{{ t('nav_admin_detections') }}</span>
+          </a>
+          <a href="{{ url_for('admin_feedback') }}" class="sidebar-link {{ 'active' if ep == 'admin_feedback' else '' }}">
+            <i class="fa-solid fa-comments"></i><span>{{ t('nav_admin_feedback') }}</span>
+          </a>
+          <a href="{{ url_for('admin_logs') }}" class="sidebar-link {{ 'active' if ep == 'admin_logs' else '' }}">
+            <i class="fa-solid fa-clipboard-list"></i><span>{{ t('nav_admin_logs') }}</span>
+          </a>
+        {% endif %}
+
+        <div class="sidebar-footer">
+          <a href="{{ url_for('profile') }}" class="sidebar-link {{ 'active' if ep == 'profile' else '' }}">
+            <i class="fa-solid fa-user-gear"></i><span>{{ t('nav_profile') }}</span>
+          </a>
+          <form method="POST" action="{{ url_for('logout') }}" class="m-0">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="sidebar-link w-100 border-0 bg-transparent text-start">
+              <i class="fa-solid fa-right-from-bracket"></i><span>{{ t('nav_logout') }}</span>
+            </button>
+          </form>
+        </div>
+      </aside>
+
+      <div class="app-main">
+        <header class="app-topbar">
+          <div class="d-flex align-items-center gap-3">
+            <button class="btn btn-light border d-lg-none" id="sidebarToggleBtn" aria-label="Toggle Menu">
+              <i class="fa-solid fa-bars"></i>
+            </button>
+            <div>
+              <h6 class="mb-0 fw-bold topbar-heading">{% block page_heading %}{{ t('app_name') }}{% endblock %}</h6>
+              <div class="d-flex align-items-center gap-2">
+                <span class="badge rounded-pill {{ 'badge-soft-success' if model_status.ready else 'badge-soft-warning' }}" style="font-size:0.68rem;">
+                  <i class="fa-solid {{ 'fa-circle-check' if model_status.ready else 'fa-triangle-exclamation' }} me-1"></i>
+                  {{ 'CNN Ready' if model_status.ready else 'Model Not Trained' }}
+                </span>
+                <span class="badge rounded-pill badge-soft-info d-none d-sm-inline-block" style="font-size:0.68rem;">
+                  <i class="fa-solid fa-database me-1"></i>{{ db_backend|upper }}{% if db_fallback_active %} (local){% endif %}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex align-items-center gap-2 gap-sm-3">
+            <div class="dropdown">
+              <button class="theme-toggle-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ t('theme_toggle') }}" title="{{ t('theme_toggle') }}">
+                <i class="fa-solid fa-circle-half-stroke" data-theme-active-icon></i>
+              </button>
+              <ul class="dropdown-menu dropdown-menu-end theme-dropdown shadow border-0 rounded-3">
+                <li>
+                  <button class="dropdown-item d-flex align-items-center gap-2" type="button" data-theme-set="light">
+                    <i class="fa-solid fa-sun text-warning"></i><span>{{ t('theme_light') }}</span>
+                    <i class="fa-solid fa-check ms-auto small text-success theme-check d-none"></i>
+                  </button>
+                </li>
+                <li>
+                  <button class="dropdown-item d-flex align-items-center gap-2" type="button" data-theme-set="dark">
+                    <i class="fa-solid fa-moon text-info"></i><span>{{ t('theme_dark') }}</span>
+                    <i class="fa-solid fa-check ms-auto small text-success theme-check d-none"></i>
+                  </button>
+                </li>
+                <li>
+                  <button class="dropdown-item d-flex align-items-center gap-2" type="button" data-theme-set="system">
+                    <i class="fa-solid fa-desktop"></i><span>{{ t('theme_system') }}</span>
+                    <i class="fa-solid fa-check ms-auto small text-success theme-check d-none"></i>
+                  </button>
+                </li>
+              </ul>
+            </div>
+            <div class="lang-switch" title="Switch language">
+              <a href="{{ url_for('set_language', lang_code='en') }}" class="{{ 'active' if lang == 'en' else '' }}">EN</a>
+              <a href="{{ url_for('set_language', lang_code='ta') }}" class="{{ 'active' if lang == 'ta' else '' }}">தமிழ்</a>
+            </div>
+            <a href="{{ url_for('profile') }}" class="d-flex align-items-center gap-2 theme-user-link">
+              <span class="avatar-circle">{{ current_user.initials }}</span>
+              <span class="d-none d-md-inline small fw-semibold">{{ current_user.full_name }}</span>
+            </a>
+          </div>
+        </header>
+
+        <main class="app-content">
+          {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+              {% for cat, msg in messages %}
+                <div class="alert alert-{{ 'danger' if cat == 'error' else cat }} alert-dismissible fade show shadow-sm border-0 rounded-3 no-print" role="alert">
+                  <i class="fa-solid {{ 'fa-circle-check' if cat == 'success' else 'fa-triangle-exclamation' if cat == 'warning' else 'fa-circle-exclamation' if cat == 'danger' else 'fa-circle-info' }} me-2"></i>
+                  {{ msg }}
+                  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+              {% endfor %}
+            {% endif %}
+          {% endwith %}
+
+          {% block content %}{% endblock %}
+        </main>
+
+        <footer class="app-footer d-flex flex-wrap justify-content-between align-items-center gap-2 no-print">
+          <span>&copy; {{ now_year }} <strong>AgroAI</strong> — {{ t('app_tagline') }}</span>
+          <span>{{ t('footer_note') }}</span>
+        </footer>
+      </div>
+    </div>
+  {% else %}
+    <!-- Public Marketing / Auth Shell -->
+    <nav class="navbar navbar-expand-lg public-navbar py-2">
+      <div class="container">
+        <a class="brand-mark" href="{{ url_for('index') }}">
+          <img src="{{ url_for('static', filename='images/agro-logo.svg') }}" alt="AgroAI Logo">
+          <span>{{ t('app_name') }}</span>
+        </a>
+        <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#publicNav">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="publicNav">
+          <ul class="navbar-nav mx-auto mb-2 mb-lg-0 gap-1">
+            <li class="nav-item"><a class="nav-link {{ 'active' if ep == 'index' else '' }}" href="{{ url_for('index') }}">{{ t('nav_home') }}</a></li>
+            <li class="nav-item"><a class="nav-link {{ 'active' if ep in ('diseases_catalog', 'disease_details') else '' }}" href="{{ url_for('diseases_catalog') }}">{{ t('nav_diseases') }}</a></li>
+            <li class="nav-item"><a class="nav-link {{ 'active' if ep == 'treatments' else '' }}" href="{{ url_for('treatments') }}">{{ t('nav_treatments') }}</a></li>
+          </ul>
+          <div class="d-flex align-items-center gap-2">
+            <div class="dropdown">
+              <button class="theme-toggle-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ t('theme_toggle') }}" title="{{ t('theme_toggle') }}">
+                <i class="fa-solid fa-circle-half-stroke" data-theme-active-icon></i>
+              </button>
+              <ul class="dropdown-menu dropdown-menu-end theme-dropdown shadow border-0 rounded-3">
+                <li>
+                  <button class="dropdown-item d-flex align-items-center gap-2" type="button" data-theme-set="light">
+                    <i class="fa-solid fa-sun text-warning"></i><span>{{ t('theme_light') }}</span>
+                    <i class="fa-solid fa-check ms-auto small text-success theme-check d-none"></i>
+                  </button>
+                </li>
+                <li>
+                  <button class="dropdown-item d-flex align-items-center gap-2" type="button" data-theme-set="dark">
+                    <i class="fa-solid fa-moon text-info"></i><span>{{ t('theme_dark') }}</span>
+                    <i class="fa-solid fa-check ms-auto small text-success theme-check d-none"></i>
+                  </button>
+                </li>
+                <li>
+                  <button class="dropdown-item d-flex align-items-center gap-2" type="button" data-theme-set="system">
+                    <i class="fa-solid fa-desktop"></i><span>{{ t('theme_system') }}</span>
+                    <i class="fa-solid fa-check ms-auto small text-success theme-check d-none"></i>
+                  </button>
+                </li>
+              </ul>
+            </div>
+            <div class="lang-switch me-1">
+              <a href="{{ url_for('set_language', lang_code='en') }}" class="{{ 'active' if lang == 'en' else '' }}">EN</a>
+              <a href="{{ url_for('set_language', lang_code='ta') }}" class="{{ 'active' if lang == 'ta' else '' }}">தமிழ்</a>
+            </div>
+            {% if current_user %}
+              <a href="{{ url_for('dashboard') }}" class="btn btn-agro btn-sm px-3">{{ t('nav_dashboard') }}</a>
+            {% else %}
+              <a href="{{ url_for('login') }}" class="btn btn-agro-outline btn-sm px-3">{{ t('nav_login') }}</a>
+              <a href="{{ url_for('register') }}" class="btn btn-agro btn-sm px-3">{{ t('nav_register') }}</a>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="container mt-3">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for cat, msg in messages %}
+            <div class="alert alert-{{ 'danger' if cat == 'error' else cat }} alert-dismissible fade show shadow-sm border-0 rounded-3" role="alert">
+              {{ msg }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+    </div>
+
+    {% block public_content %}{% endblock %}
+
+    <footer class="app-footer mt-5 py-4">
+      <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span>&copy; {{ now_year }} <strong>AgroAI</strong> — AI-Powered Crop Disease Detection &amp; Smart Agriculture Assistant</span>
+        <span class="small">{{ t('footer_note') }}</span>
+      </div>
+    </footer>
+  {% endif %}
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

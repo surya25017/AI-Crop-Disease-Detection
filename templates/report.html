@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Detection Report #{{ detection.id }} — AgroAI{% endblock %}
+{% block page_heading %}Detection Report #{{ detection.id }}{% endblock %}
+
+{% block content %}
+{% set disease = detection.disease %}
+{% set tr = disease.treatment if disease else none %}
+
+<div class="d-flex flex-wrap justify-content-end gap-2 mb-3 no-print">
+  <a href="{{ url_for('result_detail', detection_id=detection.id) }}" class="btn btn-light border">
+    <i class="fa-solid fa-arrow-left me-1"></i>Back to Result
+  </a>
+  <button type="button" onclick="window.print()" class="btn btn-agro-outline">
+    <i class="fa-solid fa-print me-1"></i>Print Report
+  </button>
+  <a href="{{ url_for('report_pdf', detection_id=detection.id) }}" class="btn btn-agro">
+    <i class="fa-solid fa-file-pdf me-1"></i>{{ t('download_pdf') }}
+  </a>
+</div>
+
+<div class="agro-card overflow-hidden">
+  <div class="p-4 text-white d-flex flex-wrap justify-content-between align-items-center gap-3"
+       style="background:linear-gradient(135deg,#166534,#14532d);">
+    <div class="d-flex align-items-center gap-3">
+      <img src="{{ url_for('static', filename='images/agro-logo.svg') }}" width="46" alt="AgroAI">
+      <div>
+        <h4 class="fw-bold mb-0">AgroAI Diagnostic Report</h4>
+        <div class="small opacity-75">AI-Powered Crop Disease Detection &amp; Smart Agriculture Assistant</div>
+      </div>
+    </div>
+    <div class="text-md-end small">
+      <div><strong>Report ID:</strong> #{{ detection.id }}</div>
+      <div><strong>Date:</strong> {{ detection.detected_at.strftime('%Y-%m-%d %H:%M UTC') }}</div>
+      <div><strong>Farmer:</strong> {{ detection.user.full_name }}</div>
+    </div>
+  </div>
+
+  <div class="p-4 p-md-5">
+    <div class="row g-4 align-items-center mb-4 pb-4 border-bottom">
+      <div class="col-md-4 text-center">
+        <img src="{{ url_for('static', filename=detection.image.file_path) }}" alt="Uploaded Leaf"
+             class="img-fluid rounded-3 border" style="max-height:240px;object-fit:contain;">
+      </div>
+      <div class="col-md-8">
+        <table class="table table-bordered table-sm mb-0">
+          <tr><th class="bg-light" style="width:36%;">Crop</th><td>{{ detection.crop.name if detection.crop else 'Unknown' }}</td></tr>
+          <tr><th class="bg-light">Predicted Disease</th><td class="fw-bold">{{ disease.name if disease else detection.predicted_label }}</td></tr>
+          <tr><th class="bg-light">Status</th><td><span class="badge {{ 'bg-success' if detection.is_healthy else 'bg-danger' }}">{{ 'Healthy' if detection.is_healthy else 'Infected' }}</span></td></tr>
+          <tr><th class="bg-light">Confidence Score</th><td class="fw-bold">{{ '%.2f'|format(detection.confidence_score) }}%</td></tr>
+          <tr><th class="bg-light">Severity</th><td>{{ disease.severity_level if disease else 'N/A' }}</td></tr>
+          <tr><th class="bg-light">Model Version</th><td><code>{{ detection.model_version or 'N/A' }}</code></td></tr>
+        </table>
+      </div>
+    </div>
+
+    {% if disease %}
+      <h5 class="fw-bold text-success mb-2">Symptoms &amp; Disease Overview</h5>
+      <p class="small"><strong>Description:</strong> {{ disease.description }}</p>
+      <p class="small"><strong>Symptoms:</strong> {{ disease.symptoms }}</p>
+      <p class="small"><strong>Possible Causes:</strong> {{ disease.causes }}</p>
+      <p class="small mb-4"><strong>Prevention Methods:</strong> {{ disease.prevention_methods }}</p>
+
+      {% if tr %}
+        <h5 class="fw-bold text-success mb-2">Treatment Recommendations</h5>
+        <table class="table table-bordered small mb-3">
+          <tr><th class="bg-light" style="width:28%;">Management Practices</th><td>{{ tr.management_practices }}</td></tr>
+          <tr><th class="bg-light">Organic Treatment</th><td>{{ tr.organic_treatment }}</td></tr>
+          <tr><th class="bg-light">General Chemical Guidance</th><td>{{ tr.chemical_guidance }}</td></tr>
+          <tr><th class="bg-light">Preventive Practices</th><td>{{ tr.preventive_practices }}</td></tr>
+          <tr><th class="bg-light">Irrigation &amp; Crop Care</th><td>{{ tr.irrigation_care }}</td></tr>
+        </table>
+        <div class="alert alert-warning border-0 small mb-0">
+          <strong>Safety Disclaimer:</strong> {{ tr.safety_note }}
+        </div>
+      {% endif %}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% set public_layout = not current_user %}
+{% block title %}{{ t('nav_diseases') }} — AgroAI{% endblock %}
+{% block page_heading %}{{ t('nav_diseases') }}{% endblock %}
+
+{% macro library_body() %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h4 class="fw-bold mb-1">{{ t('nav_diseases') }}</h4>
+    <p class="text-muted small mb-0">Explore symptoms, causes, severity levels, and prevention for supported crops.</p>
+  </div>
+</div>
+
+<form method="GET" action="{{ url_for('diseases_catalog') }}" class="agro-card p-3 mb-4">
+  <div class="row g-2 align-items-center">
+    <div class="col-md-5">
+      <input type="text" name="q" class="form-control" value="{{ filters.q }}" placeholder="Search disease, crop, or symptom...">
+    </div>
+    <div class="col-md-3">
+      <select name="crop_id" class="form-select">
+        <option value="">{{ t('filter_all_crops') }}</option>
+        {% for c in crops %}
+          <option value="{{ c.id }}" {{ 'selected' if filters.crop_id == c.id else '' }}>{{ c.localized_name(lang) }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <select name="severity" class="form-select">
+        <option value="">All Severities</option>
+        {% for sev in ['None', 'Low', 'Moderate', 'High', 'Critical'] %}
+          <option value="{{ sev }}" {{ 'selected' if filters.severity == sev else '' }}>{{ sev }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+      <button type="submit" class="btn btn-agro w-100">{{ t('filter_btn') }}</button>
+    </div>
+  </div>
+</form>
+
+<div class="row g-4">
+  {% for d in diseases %}
+  <div class="col-md-6 col-xl-4">
+    <div class="agro-card agro-card-hover p-4 h-100 d-flex flex-column">
+      <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+        <span class="badge badge-soft-success rounded-pill">{{ d.crop.localized_name(lang) }}</span>
+        <span class="badge bg-{{ d.severity_badge }} rounded-pill">{{ 'Healthy' if d.is_healthy else d.severity_level }}</span>
+      </div>
+      <h5 class="fw-bold mb-2">{{ d.localized('name', lang) }}</h5>
+      <p class="small text-muted flex-grow-1">{{ d.localized('description', lang)[:155] }}{% if d.localized('description', lang)|length > 155 %}...{% endif %}</p>
+      <div class="d-flex gap-2 mt-3 pt-2 border-top">
+        <a href="{{ url_for('disease_details', disease_id=d.id) }}" class="btn btn-sm btn-agro-outline flex-grow-1">{{ t('view_disease') }}</a>
+        <a href="{{ url_for('treatments', disease_id=d.id) }}" class="btn btn-sm btn-agro flex-grow-1">{{ t('view_treatment') }}</a>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="col-12 text-center py-5 text-muted">No matching diseases found.</div>
+  {% endfor %}
+</div>
+{% endmacro %}
+
+{% block content %}{{ library_body() }}{% endblock %}
+{% block public_content %}<div class="container py-5">{{ library_body() }}</div>{% endblock %}

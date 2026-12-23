@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Treatment Management — AgroAI{% endblock %}
+{% block page_heading %}Treatment Management{% endblock %}
+
+{% block content %}
+<div class="alert alert-warning border-0 shadow-sm rounded-3 small mb-4">
+  <i class="fa-solid fa-shield-halved me-2"></i>
+  <strong>Content Safety Rule:</strong> Do not enter unsafe pesticide dosage recipes. Keep chemical guidance aligned with registered product labels, FRAC/IRAC rotation, and local agricultural extension advice.
+</div>
+
+<div class="accordion" id="treatmentAccordion">
+  {% for d in diseases %}
+  {% set tr = d.treatment %}
+  <div class="accordion-item agro-card mb-2 border overflow-hidden">
+    <h2 class="accordion-header">
+      <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#trPanel{{ d.id }}">
+        <span class="badge badge-soft-success me-2">{{ d.crop.name }}</span>
+        {{ d.name }}
+        <span class="ms-auto me-3 badge rounded-pill {{ 'badge-soft-success' if tr else 'badge-soft-warning' }}">
+          {{ 'Configured' if tr else 'Missing' }}
+        </span>
+      </button>
+    </h2>
+    <div id="trPanel{{ d.id }}" class="accordion-collapse collapse" data-bs-parent="#treatmentAccordion">
+      <form method="POST" action="{{ url_for('admin_treatments') }}" class="accordion-body bg-white">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="disease_id" value="{{ d.id }}">
+        <div class="row g-3">
+          <div class="col-md-6"><label class="form-label small fw-semibold">Management Practices *</label><textarea name="management_practices" rows="3" class="form-control form-control-sm" required>{{ tr.management_practices if tr else '' }}</textarea></div>
+          <div class="col-md-6"><label class="form-label small fw-semibold">Organic Treatment Options *</label><textarea name="organic_treatment" rows="3" class="form-control form-control-sm" required>{{ tr.organic_treatment if tr else '' }}</textarea></div>
+          <div class="col-md-6"><label class="form-label small fw-semibold">General Chemical Guidance *</label><textarea name="chemical_guidance" rows="3" class="form-control form-control-sm" required>{{ tr.chemical_guidance if tr else '' }}</textarea></div>
+          <div class="col-md-6"><label class="form-label small fw-semibold">Preventive Practices *</label><textarea name="preventive_practices" rows="3" class="form-control form-control-sm" required>{{ tr.preventive_practices if tr else '' }}</textarea></div>
+          <div class="col-md-6"><label class="form-label small fw-semibold">Irrigation &amp; Crop Care *</label><textarea name="irrigation_care" rows="2" class="form-control form-control-sm" required>{{ tr.irrigation_care if tr else '' }}</textarea></div>
+          <div class="col-md-6"><label class="form-label small fw-semibold">Reviewed Source / Reference</label><input name="reviewed_source" class="form-control form-control-sm" value="{{ tr.reviewed_source if tr and tr.reviewed_source else '' }}"></div>
+          <div class="col-12"><label class="form-label small fw-semibold">Safety Note</label><textarea name="safety_note" rows="2" class="form-control form-control-sm">{{ tr.safety_note if tr and tr.safety_note else '' }}</textarea></div>
+        </div>
+        <button type="submit" class="btn btn-agro btn-sm mt-3"><i class="fa-solid fa-floppy-disk me-1"></i>Save Treatment Plan</button>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

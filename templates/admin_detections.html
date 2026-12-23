@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}All Detections — AgroAI{% endblock %}
+{% block page_heading %}All Disease Detections{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <span class="small text-muted">Showing up to 250 most recent detections across all users.</span>
+  <a href="{{ url_for('admin_export_detections') }}" class="btn btn-agro btn-sm">
+    <i class="fa-solid fa-file-csv me-1"></i>Export All to CSV
+  </a>
+</div>
+
+<div class="agro-card overflow-hidden">
+  {% if records %}
+  <div class="table-responsive">
+    <table class="table table-agro table-hover mb-0">
+      <thead><tr><th>ID</th><th>Leaf</th><th>Farmer</th><th>Crop</th><th>Disease</th><th>Conf.</th><th>Status</th><th>Date</th><th class="text-end">View</th></tr></thead>
+      <tbody>
+        {% for r in records %}
+        <tr>
+          <td class="small text-muted">#{{ r.id }}</td>
+          <td><img src="{{ url_for('static', filename=r.image.file_path) }}" alt="Leaf" class="thumb-img"></td>
+          <td class="small"><div class="fw-semibold">{{ r.user.full_name }}</div><div class="text-muted">{{ r.user.email }}</div></td>
+          <td class="small">{{ r.crop.name if r.crop else 'Unknown' }}</td>
+          <td class="small fw-semibold">{{ r.disease.name if r.disease else r.predicted_label }}</td>
+          <td class="small fw-bold">{{ '%.1f'|format(r.confidence_score) }}%</td>
+          <td>
+            {% if r.is_unknown_image %}
+              <span class="badge badge-soft-warning rounded-pill">Unknown</span>
+            {% elif r.is_healthy %}
+              <span class="badge badge-soft-success rounded-pill">Healthy</span>
+            {% else %}
+              <span class="badge badge-soft-danger rounded-pill">Infected</span>
+            {% endif %}
+          </td>
+          <td class="small text-muted">{{ r.detected_at.strftime('%Y-%m-%d %H:%M') }}</td>
+          <td class="text-end"><a href="{{ url_for('result_detail', detection_id=r.id) }}" class="btn btn-sm btn-agro-outline">Open</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="text-center py-5 text-muted">No detection records yet.</div>
+  {% endif %}
+</div>
+{% endblock %}

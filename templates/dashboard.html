@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav_dashboard') }} — AgroAI{% endblock %}
+{% block page_heading %}{{ t('nav_dashboard') }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h4 class="fw-bold mb-1">Welcome, {{ current_user.full_name }}!</h4>
+    <p class="text-muted small mb-0">Monitor your crop health, recent CNN scans, and disease trends.</p>
+  </div>
+  <a href="{{ url_for('detect') }}" class="btn btn-agro">
+    <i class="fa-solid fa-camera me-2"></i>{{ t('hero_cta_detect') }}
+  </a>
+</div>
+
+{% if not model_status.ready %}
+<div class="alert alert-warning border-0 shadow-sm rounded-4 d-flex gap-3 align-items-start mb-4">
+  <i class="fa-solid fa-triangle-exclamation fa-lg mt-1"></i>
+  <div>
+    <div class="fw-bold">{{ t('model_missing_title') }}</div>
+    <div class="small">{{ t('model_missing_body') }}</div>
+  </div>
+</div>
+{% endif %}
+
+{% if analytics.outbreak_alert %}
+<div class="alert alert-danger border-0 shadow-sm rounded-4 d-flex gap-3 align-items-center mb-4">
+  <i class="fa-solid fa-bell fa-lg"></i>
+  <div class="small">
+    <strong>Outbreak Trend Alert:</strong>
+    <strong>{{ analytics.outbreak_alert.disease }}</strong> was detected
+    <strong>{{ analytics.outbreak_alert.count }}</strong> times in the past {{ analytics.outbreak_alert.days }} days.
+    Inspect neighboring crops and follow preventive practices.
+  </div>
+</div>
+{% endif %}
+
+<!-- KPI Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <div class="kpi-card">
+      <div>
+        <div class="kpi-value" data-counter="{{ analytics.total }}">0</div>
+        <div class="kpi-label">{{ t('stats_total') }}</div>
+      </div>
+      <div class="kpi-icon green"><i class="fa-solid fa-microscope"></i></div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="kpi-card">
+      <div>
+        <div class="kpi-value text-success" data-counter="{{ analytics.healthy }}">0</div>
+        <div class="kpi-label">{{ t('stats_healthy') }}</div>
+      </div>
+      <div class="kpi-icon emerald"><i class="fa-solid fa-circle-check"></i></div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="kpi-card">
+      <div>
+        <div class="kpi-value text-danger" data-counter="{{ analytics.infected }}">0</div>
+        <div class="kpi-label">{{ t('stats_infected') }}</div>
+      </div>
+      <div class="kpi-icon red"><i class="fa-solid fa-virus"></i></div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="kpi-card">
+      <div>
+        <div class="kpi-value" data-counter="{{ analytics.avg_confidence }}" data-suffix="%">0%</div>
+        <div class="kpi-label">{{ t('stats_avg_conf') }}</div>
+      </div>
+      <div class="kpi-icon gold"><i class="fa-solid fa-bullseye"></i></div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Grid -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="agro-card p-4 h-100">
+      <h6 class="fw-bold mb-3"><i class="fa-solid fa-chart-column text-success me-2"></i>{{ t('chart_monthly') }}</h6>
+      <div class="chart-box"><canvas id="chartMonthly"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="agro-card p-4 h-100">
+      <h6 class="fw-bold mb-3"><i class="fa-solid fa-chart-pie text-success me-2"></i>{{ t('chart_disease_dist') }}</h6>
+      <div class="chart-box"><canvas id="chartDiseaseDist"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="agro-card p-4 h-100">
+      <h6 class="fw-bold mb-3"><i class="fa-solid fa-seedling text-success me-2"></i>{{ t('chart_crop_wise') }}</h6>
+      <div class="chart-box"><canvas id="chartCropWise"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="agro-card p-4 h-100">
+      <h6 class="fw-bold mb-3"><i class="fa-solid fa-heart-pulse text-success me-2"></i>{{ t('chart_health_ratio') }}</h6>
+      <div class="chart-box"><canvas id="chartHealthRatio"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Detections -->
+<div class="agro-card p-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h6 class="fw-bold mb-0"><i class="fa-solid fa-clock-rotate-left text-success me-2"></i>{{ t('recent_detections') }}</h6>
+    <a href="{{ url_for('history') }}" class="small fw-bold text-success">{{ t('view_all') }} <i class="fa-solid fa-arrow-right ms-1"></i></a>
+  </div>
+  {% if recent %}
+    <div class="table-responsive">
+      <table class="table table-agro table-hover mb-0">
+        <thead>
+          <tr>
+            <th>Image</th>
+            <th>Crop</th>
+            <th>Predicted Disease</th>
+            <th>Confidence</th>
+            <th>Status</th>
+            <th>Date</th>
+            <th class="text-end">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in recent %}
+          <tr>
+            <td>
+              <img src="{{ url_for('static', filename=r.image.file_path) }}" alt="Leaf" class="thumb-img">
+            </td>
+            <td class="fw-semibold">{{ r.crop.localized_name(lang) if r.crop else 'Unknown' }}</td>
+            <td>{{ r.disease.localized('name', lang) if r.disease else r.predicted_label }}</td>
+            <td><span class="fw-bold">{{ '%.1f'|format(r.confidence_score) }}%</span></td>
+            <td>
+              {% if r.is_unknown_image %}
+                <span class="badge badge-soft-warning rounded-pill px-2">{{ t('status_unknown') }}</span>
+              {% elif r.is_healthy %}
+                <span class="badge badge-soft-success rounded-pill px-2">{{ t('status_healthy') }}</span>
+              {% else %}
+                <span class="badge badge-soft-danger rounded-pill px-2">{{ t('status_infected') }}</span>
+              {% endif %}
+            </td>
+            <td class="text-muted small">{{ r.detected_at.strftime('%Y-%m-%d %H:%M') }}</td>
+            <td class="text-end">
+              <a href="{{ url_for('result_detail', detection_id=r.id) }}" class="btn btn-sm btn-agro-outline">View</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="text-center py-5 text-muted">
+      <i class="fa-solid fa-leaf fa-3x mb-3 opacity-25"></i>
+      <p class="mb-3">{{ t('no_data_yet') }}</p>
+      <a href="{{ url_for('detect') }}" class="btn btn-agro btn-sm"><i class="fa-solid fa-plus me-1"></i>Run Your First Scan</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  window.addEventListener("DOMContentLoaded", () => {
+    window.renderAgroCharts({{ analytics.charts | tojson }});
+  });
+</script>
+{% endblock %}

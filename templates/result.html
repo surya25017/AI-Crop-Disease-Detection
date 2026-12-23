@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+{% block title %}Prediction Result #{{ detection.id }} — AgroAI{% endblock %}
+{% block page_heading %}Prediction Result #{{ detection.id }}{% endblock %}
+
+{% block content %}
+{% set disease = detection.disease %}
+{% set tr = disease.treatment if disease else none %}
+{% set conf = detection.confidence_score %}
+{% set conf_tier = 'high' if conf >= 75 else 'medium' if conf >= 60 else 'low' %}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 no-print">
+  <div>
+    <h4 class="fw-bold mb-0">
+      Diagnosis Summary
+      {% if detection.model_version == 'demo-sample-data' %}
+        <span class="badge badge-soft-info rounded-pill align-middle ms-2" style="font-size:0.7rem;">Demo Sample Data</span>
+      {% endif %}
+    </h4>
+    <small class="text-muted">Analyzed on {{ detection.detected_at.strftime('%Y-%m-%d %H:%M UTC') }} · Model: {{ detection.model_version or 'N/A' }}</small>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('report_pdf', detection_id=detection.id) }}" class="btn btn-agro">
+      <i class="fa-solid fa-file-pdf me-1"></i>{{ t('download_pdf') }}
+    </a>
+    <a href="{{ url_for('report_view', detection_id=detection.id) }}" class="btn btn-agro-outline">
+      <i class="fa-solid fa-print me-1"></i>{{ t('view_report') }}
+    </a>
+    <a href="{{ url_for('detect') }}" class="btn btn-light border">
+      <i class="fa-solid fa-plus me-1"></i>{{ t('scan_another') }}
+    </a>
+  </div>
+</div>
+
+{% if detection.is_unknown_image or detection.is_low_confidence %}
+<div class="alert alert-warning border-0 shadow-sm rounded-4 mb-4">
+  <h6 class="fw-bold mb-1"><i class="fa-solid fa-triangle-exclamation me-2"></i>Prediction Reliability Advisory</h6>
+  <ul class="mb-0 small">
+    {% if detection.is_unknown_image %}
+      <li>This image showed low foliage similarity (score: {{ detection.leaf_score }}) and may be an unsupported or non-leaf image.</li>
+    {% endif %}
+    {% if detection.is_low_confidence %}
+      <li>Model confidence ({{ '%.1f'|format(conf) }}%) is below the high-reliability threshold. Retake in daylight or consult an agronomist before taking action.</li>
+    {% endif %}
+  </ul>
+</div>
+{% endif %}
+
+<div class="row g-4 mb-4">
+  <!-- Leaf Image -->
+  <div class="col-lg-5">
+    <div class="agro-card p-3 h-100">
+      <img src="{{ url_for('static', filename=detection.image.file_path) }}"
+           alt="{{ detection.predicted_label }}"
+           class="w-100 rounded-3 border preview-frame">
+      <div class="d-flex justify-content-between small text-muted mt-2 px-1">
+        <span><i class="fa-regular fa-image me-1"></i>{{ detection.image.original_filename }}</span>
+        <span>{{ detection.image.width }}×{{ detection.image.height }} px</span>
+      </div>
+      {% if detection.notes %}
+      <div class="mt-3 p-2 px-3 rounded-3 small" style="background:var(--agro-mint-bg);">
+        <strong>Field Notes:</strong> {{ detection.notes }}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Prediction Summary & Top K -->
+  <div class="col-lg-7">
+    <div class="agro-card p-4 h-100">
+      <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+        <div>
+          <span class="badge badge-soft-info rounded-pill px-3 py-1 mb-2">
+            <i class="fa-solid {{ detection.crop.image_icon if detection.crop else 'fa-leaf' }} me-1"></i>
+            {{ detection.crop.localized_name(lang) if detection.crop else 'Unidentified Crop' }}
+          </span>
+          <h3 class="fw-bold mb-0">{{ disease.localized('name', lang) if disease else detection.predicted_label }}</h3>
+        </div>
+        {% if detection.is_unknown_image %}
+          <span class="badge badge-soft-warning rounded-pill px-3 py-2 fs-6">{{ t('status_unknown') }}</span>
+        {% elif detection.is_healthy %}
+          <span class="badge badge-soft-success rounded-pill px-3 py-2 fs-6"><i class="fa-solid fa-circle-check me-1"></i>{{ t('status_healthy') }}</span>
+        {% else %}
+          <span class="badge badge-soft-danger rounded-pill px-3 py-2 fs-6"><i class="fa-solid fa-virus me-1"></i>{{ t('status_infected') }}</span>
+        {% endif %}
+      </div>
+
+      <!-- Confidence bar -->
+      <div class="mb-4">
+        <div class="d-flex justify-content-between align-items-end mb-1">
+          <span class="small fw-semibold text-muted">{{ t('confidence_label') }}</span>
+          <span class="fs-4 fw-bold {{ 'text-success' if conf_tier == 'high' else 'text-warning' if conf_tier == 'medium' else 'text-danger' }}">
+            {{ '%.2f'|format(conf) }}%
+          </span>
+        </div>
+        <div class="confidence-meter">
+          <div class="confidence-fill {{ conf_tier }}" style="width:{{ conf }}%;"></div>
+        </div>
+        {% if disease %}
+        <div class="mt-2 small">
+          <strong>Severity Level:</strong>
+          <span class="badge bg-{{ disease.severity_badge }} ms-1">{{ disease.severity_level }}</span>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Top predictions chart/list -->
+      <h6 class="fw-bold mb-2"><i class="fa-solid fa-ranking-star text-success me-2"></i>{{ t('top_predictions') }}</h6>
+      <div class="d-flex flex-column gap-2">
+        {% for p in detection.top_predictions %}
+          <div>
+            <div class="d-flex justify-content-between small mb-1">
+              <span class="{{ 'fw-bold text-dark' if loop.first else 'text-muted' }}">{{ p.label }}</span>
+              <span class="fw-semibold">{{ '%.2f'|format(p.confidence) }}%</span>
+            </div>
+            <div class="progress" style="height:8px;border-radius:999px;">
+              <div class="progress-bar {{ 'bg-success' if loop.first else 'bg-secondary bg-opacity-50' }}"
+                   style="width:{{ p.confidence }}%;border-radius:999px;"></div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if disease %}
+<!-- Disease Details + Smart Treatment Tabs -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-5">
+    <div class="agro-card p-4 h-100">
+      <h5 class="fw-bold text-success mb-3"><i class="fa-solid fa-book-medical me-2"></i>Disease Information</h5>
+      <p class="small"><strong>Description:</strong> {{ disease.localized('description', lang) }}</p>
+      <p class="small"><strong>Symptoms:</strong> {{ disease.localized('symptoms', lang) }}</p>
+      <p class="small"><strong>Possible Causes:</strong> {{ disease.localized('causes', lang) }}</p>
+      <p class="small mb-3"><strong>Prevention:</strong> {{ disease.localized('prevention_methods', lang) }}</p>
+      <a href="{{ url_for('disease_details', disease_id=disease.id) }}" class="btn btn-sm btn-agro-outline">
+        {{ t('view_disease') }} <i class="fa-solid fa-arrow-right ms-1"></i>
+      </a>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="agro-card p-4 h-100">
+      <h5 class="fw-bold text-success mb-3"><i class="fa-solid fa-prescription-bottle-medical me-2"></i>Smart Treatment Recommendations</h5>
+      {% if tr %}
+        <ul class="nav nav-pills nav-pills-agro mb-3" role="tablist">
+          <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tabMgmt" type="button">{{ t('tab_management') }}</button></li>
+          <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabOrg" type="button">{{ t('tab_organic') }}</button></li>
+          <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabChem" type="button">{{ t('tab_chemical') }}</button></li>
+          <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabPrev" type="button">{{ t('tab_prevention') }}</button></li>
+          <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabIrr" type="button">{{ t('tab_irrigation') }}</button></li>
+        </ul>
+        <div class="tab-content small p-3 rounded-3" style="background:var(--agro-mint-bg);">
+          <div class="tab-pane fade show active" id="tabMgmt">{{ tr.localized('management_practices', lang) }}</div>
+          <div class="tab-pane fade" id="tabOrg">{{ tr.localized('organic_treatment', lang) }}</div>
+          <div class="tab-pane fade" id="tabChem">{{ tr.localized('chemical_guidance', lang) }}</div>
+          <div class="tab-pane fade" id="tabPrev">{{ tr.localized('preventive_practices', lang) }}</div>
+          <div class="tab-pane fade" id="tabIrr">{{ tr.localized('irrigation_care', lang) }}</div>
+        </div>
+        <div class="alert alert-warning border-0 small mt-3 mb-0">
+          <strong><i class="fa-solid fa-shield-halved me-1"></i>{{ t('safety_disclaimer') }}:</strong>
+          {{ tr.localized('safety_note', lang) }}
+        </div>
+      {% else %}
+        <p class="text-muted small mb-0">No treatment guide is linked to this disease yet. Administrators can add one in the Admin Panel.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Feedback Card -->
+<div class="agro-card p-4 no-print">
+  <h6 class="fw-bold mb-3"><i class="fa-solid fa-comment-dots text-success me-2"></i>{{ t('feedback_title') }}</h6>
+  <form method="POST" action="{{ url_for('submit_feedback', detection_id=detection.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="row g-3 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Accuracy / Helpful Rating</label>
+        <select name="rating" class="form-select">
+          {% for s in [5,4,3,2,1] %}
+            <option value="{{ s }}" {{ 'selected' if existing_feedback and existing_feedback.rating == s else '' }}>{{ s }} ★</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Was this helpful?</label>
+        <select name="was_helpful" class="form-select">
+          <option value="yes" {{ 'selected' if not existing_feedback or existing_feedback.was_helpful else '' }}>Yes, helpful</option>
+          <option value="no" {{ 'selected' if existing_feedback and not existing_feedback.was_helpful else '' }}>Needs improvement</option>
+        </select>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label small fw-semibold">If misclassified, what disease did an expert confirm? (optional)</label>
+        <input type="text" class="form-control" name="actual_disease_note" value="{{ existing_feedback.actual_disease_note if existing_feedback and existing_feedback.actual_disease_note else '' }}" placeholder="Optional expert note">
+      </div>
+      <div class="col-md-9">
+        <input type="text" class="form-control" name="comment" value="{{ existing_feedback.comment if existing_feedback and existing_feedback.comment else '' }}" placeholder="Share any additional comment on the advice...">
+      </div>
+      <div class="col-md-3">
+        <button type="submit" class="btn btn-agro w-100">{{ t('feedback_submit') }}</button>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}

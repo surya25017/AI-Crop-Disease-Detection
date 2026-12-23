@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% set public_layout = not current_user %}
+{% block title %}{{ code }} — {{ title }}{% endblock %}
+
+{% macro err_body() %}
+<div class="text-center py-5">
+  <div class="mx-auto mb-3 d-inline-flex align-items-center justify-content-center rounded-circle"
+       style="width:84px;height:84px;background:var(--agro-mint-bg);color:var(--agro-forest);font-size:2rem;font-weight:800;">
+    {{ code }}
+  </div>
+  <h2 class="fw-bold mb-2">{{ title }}</h2>
+  <p class="text-muted mb-4">{{ message }}</p>
+  <a href="{{ url_for('dashboard' if current_user else 'index') }}" class="btn btn-agro">
+    <i class="fa-solid fa-arrow-left me-2"></i>Back to Safety
+  </a>
+</div>
+{% endmacro %}
+
+{% block content %}{{ err_body() }}{% endblock %}
+{% block public_content %}<div class="container py-5">{{ err_body() }}</div>{% endblock %}

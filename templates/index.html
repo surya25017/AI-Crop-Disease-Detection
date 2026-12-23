@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% set public_layout = true %}
+{% block title %}AgroAI — {{ t('hero_title') }}{% endblock %}
+
+{% block public_content %}
+<section class="hero-section">
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6">
+        <span class="hero-badge mb-3">
+          <i class="fa-solid fa-wand-magic-sparkles"></i> {{ t('hero_badge') }}
+        </span>
+        <h1 class="hero-title mb-3">{{ t('hero_title') }}</h1>
+        <p class="lead text-muted mb-4" style="font-size:1.05rem;">{{ t('hero_subtitle') }}</p>
+        <div class="d-flex flex-wrap gap-3">
+          <a href="{{ url_for('detect' if current_user else 'register') }}" class="btn btn-agro btn-lg px-4">
+            <i class="fa-solid fa-leaf me-2"></i>{{ t('hero_cta_detect') if current_user else t('hero_cta_register') }}
+          </a>
+          <a href="{{ url_for('diseases_catalog') }}" class="btn btn-agro-outline btn-lg px-4">
+            <i class="fa-solid fa-book-medical me-2"></i>{{ t('nav_diseases') }}
+          </a>
+        </div>
+
+        <div class="row g-3 mt-4 pt-2">
+          <div class="col-6 col-sm-3">
+            <div class="fw-bold fs-4 text-success" data-counter="{{ stats.supported_crops }}">0</div>
+            <div class="small text-muted">{{ t('stats_supported_crops') }}</div>
+          </div>
+          <div class="col-6 col-sm-3">
+            <div class="fw-bold fs-4 text-success" data-counter="{{ stats.supported_diseases }}">0</div>
+            <div class="small text-muted">{{ t('stats_supported_diseases') }}</div>
+          </div>
+          <div class="col-6 col-sm-3">
+            <div class="fw-bold fs-4 text-success" data-counter="{{ stats.total_detections }}">0</div>
+            <div class="small text-muted">{{ t('stats_total') }}</div>
+          </div>
+          <div class="col-6 col-sm-3">
+            <div class="fw-bold fs-4 text-success" data-counter="{{ stats.registered_users }}">0</div>
+            <div class="small text-muted">{{ t('stats_users') }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6 text-center">
+        <img src="{{ url_for('static', filename='images/hero-illustration.svg') }}"
+             alt="AI Crop Leaf Analysis Illustration"
+             class="img-fluid rounded-4 shadow-lg" style="max-width:520px;">
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Features -->
+<section class="py-5">
+  <div class="container">
+    <div class="text-center max-w-2xl mx-auto mb-5">
+      <span class="badge badge-soft-success rounded-pill px-3 py-2 mb-2">Smart Agriculture Platform</span>
+      <h2 class="fw-bold">Everything Farmers &amp; Researchers Need</h2>
+      <p class="text-muted">Combining real CNN image classification, bilingual agronomic guidance, and MySQL analytics.</p>
+    </div>
+
+    <div class="row g-4">
+      {% set features = [
+        ('fa-microscope', 'green', 'Real CNN Disease Detection', 'Upload JPG/PNG leaf images for 224×224 TensorFlow/Keras CNN classification with confidence bars and top-5 probabilities.'),
+        ('fa-triangle-exclamation', 'gold', 'Uncertain & Non-Leaf Guard', 'OpenCV foliage screening and prediction entropy warn farmers whenever an image looks unclear, unsupported, or non-leaf.'),
+        ('fa-prescription-bottle-medical', 'emerald', 'Safe Smart Treatments', 'Bilingual English & Tamil organic options, IPM practices, irrigation care, and label-safe chemical guidance.'),
+        ('fa-chart-pie', 'green', 'Interactive Analytics Dashboard', 'Live Chart.js pie, bar, and monthly outbreak trend charts powered directly by MySQL detection history.'),
+        ('fa-file-pdf', 'red', 'Downloadable PDF Reports', 'One-click ReportLab PDF reports embedding the leaf image, diagnosis, confidence, symptoms, and treatment plan.'),
+        ('fa-code-compare', 'gold', 'Image History Comparison', 'Compare any two historical scans side-by-side to track disease progression or recovery over time.')
+      ] %}
+      {% for icon, color, title, desc in features %}
+        <div class="col-md-6 col-lg-4">
+          <div class="agro-card agro-card-hover p-4 h-100">
+            <div class="kpi-icon {{ color }} mb-3"><i class="fa-solid {{ icon }}"></i></div>
+            <h5 class="fw-bold mb-2">{{ title }}</h5>
+            <p class="text-muted small mb-0">{{ desc }}</p>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Supported Crops -->
+<section class="py-5 bg-white border-top border-bottom">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-2">
+      <div>
+        <span class="badge badge-soft-success rounded-pill px-3 py-1 mb-2">PlantVillage Scope</span>
+        <h2 class="fw-bold mb-0">Supported Crops &amp; Classes</h2>
+      </div>
+      <a href="{{ url_for('diseases_catalog') }}" class="btn btn-agro-outline btn-sm">
+        Browse Disease Library <i class="fa-solid fa-arrow-right ms-1"></i>
+      </a>
+    </div>
+    <div class="row g-4">
+      {% for crop in crops %}
+        <div class="col-md-4">
+          <div class="agro-card agro-card-hover p-4 h-100" style="background:var(--agro-mint-bg);">
+            <div class="d-flex align-items-center gap-3 mb-3">
+              <div class="kpi-icon green bg-white shadow-sm"><i class="fa-solid {{ crop.image_icon }}"></i></div>
+              <div>
+                <h5 class="fw-bold mb-0">{{ crop.localized_name(lang) }}</h5>
+                <small class="text-muted fst-italic">{{ crop.scientific_name }}</small>
+              </div>
+            </div>
+            <p class="small text-muted mb-3">{{ crop.localized_description(lang) }}</p>
+            <div class="d-flex justify-content-between align-items-center">
+              <span class="badge bg-white text-success border">{{ crop.diseases.count() }} Classes</span>
+              <a href="{{ url_for('diseases_catalog', crop_id=crop.id) }}" class="small fw-semibold text-success">
+                View diseases <i class="fa-solid fa-chevron-right ms-1"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Workflow -->
+<section class="py-5">
+  <div class="container">
+    <div class="text-center mb-5">
+      <h2 class="fw-bold">How It Works in 4 Simple Steps</h2>
+    </div>
+    <div class="row g-4 text-center">
+      {% set steps = [
+        ('1', 'fa-user-plus', 'Create Account', 'Sign up as a farmer in seconds and choose English or Tamil.'),
+        ('2', 'fa-cloud-arrow-up', 'Upload Leaf Photo', 'Drag and drop a clear JPG or PNG leaf photo with live preview.'),
+        ('3', 'fa-brain', 'CNN Classification', 'Image is resized to 224×224, normalized, and scored by Keras CNN.'),
+        ('4', 'fa-file-arrow-down', 'Act & Download PDF', 'Review treatment guidance, track history, and save a PDF report.')
+      ] %}
+      {% for num, icon, title, desc in steps %}
+        <div class="col-sm-6 col-lg-3">
+          <div class="agro-card p-4 h-100">
+            <div class="mx-auto mb-3 d-flex align-items-center justify-content-center rounded-circle text-white fw-bold"
+                 style="width:46px;height:46px;background:var(--agro-forest);">{{ num }}</div>
+            <i class="fa-solid {{ icon }} fa-lg text-success mb-2"></i>
+            <h6 class="fw-bold">{{ title }}</h6>
+            <p class="small text-muted mb-0">{{ desc }}</p>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Crop Management — AgroAI{% endblock %}
+{% block page_heading %}Crop Management{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="agro-card p-4">
+      <h6 class="fw-bold text-success mb-3"><i class="fa-solid fa-plus-circle me-2"></i>Add New Crop</h6>
+      <form method="POST" action="{{ url_for('admin_crops') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-2"><label class="form-label small fw-semibold mb-1">Crop Name *</label><input name="name" class="form-control form-control-sm" required></div>
+        <div class="mb-2"><label class="form-label small fw-semibold mb-1">Tamil Name</label><input name="name_ta" class="form-control form-control-sm"></div>
+        <div class="mb-2"><label class="form-label small fw-semibold mb-1">Scientific Name</label><input name="scientific_name" class="form-control form-control-sm"></div>
+        <div class="mb-2"><label class="form-label small fw-semibold mb-1">Season</label><input name="season" class="form-control form-control-sm" placeholder="Kharif / Rabi"></div>
+        <div class="mb-2"><label class="form-label small fw-semibold mb-1">Climate</label><input name="climate" class="form-control form-control-sm"></div>
+        <div class="mb-2"><label class="form-label small fw-semibold mb-1">Font Awesome Icon</label><input name="image_icon" class="form-control form-control-sm" value="fa-seedling"></div>
+        <div class="mb-3"><label class="form-label small fw-semibold mb-1">Description</label><textarea name="description" rows="2" class="form-control form-control-sm"></textarea></div>
+        <button type="submit" class="btn btn-agro btn-sm w-100">Add Crop</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="agro-card overflow-hidden">
+      <div class="table-responsive">
+        <table class="table table-agro mb-0">
+          <thead><tr><th>Crop</th><th>Scientific Name</th><th>Season</th><th>Diseases</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+          <tbody>
+            {% for c in crops %}
+            <tr>
+              <td class="fw-semibold">
+                <i class="fa-solid {{ c.image_icon }} text-success me-2"></i>{{ c.name }}
+                {% if c.name_ta %}<div class="small text-muted fw-normal">{{ c.name_ta }}</div>{% endif %}
+              </td>
+              <td class="small fst-italic text-muted">{{ c.scientific_name or '—' }}</td>
+              <td class="small">{{ c.season or '—' }}</td>
+              <td><span class="badge badge-soft-success rounded-pill">{{ c.diseases.count() }}</span></td>
+              <td><span class="badge rounded-pill {{ 'badge-soft-success' if c.is_active else 'badge-soft-danger' }}">{{ 'Active' if c.is_active else 'Hidden' }}</span></td>
+              <td class="text-end text-nowrap">
+                <button class="btn btn-sm btn-agro-outline" data-bs-toggle="modal" data-bs-target="#editCrop{{ c.id }}"><i class="fa-solid fa-pen"></i></button>
+                <form method="POST" action="{{ url_for('admin_delete_crop', crop_id=c.id) }}" class="d-inline" onsubmit="return confirm('Delete crop {{ c.name }}?');">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-sm btn-light border text-danger"><i class="fa-solid fa-trash"></i></button>
+                </form>
+              </td>
+            </tr>
+
+            <!-- Edit Modal -->
+            <div class="modal fade" id="editCrop{{ c.id }}" tabindex="-1">
+              <div class="modal-dialog modal-dialog-centered">
+                <form method="POST" action="{{ url_for('admin_crops') }}" class="modal-content rounded-4 border-0">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="crop_id" value="{{ c.id }}">
+                  <div class="modal-header"><h6 class="modal-title fw-bold">Edit {{ c.name }}</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                  <div class="modal-body row g-2">
+                    <div class="col-md-6"><label class="form-label small">Name</label><input name="name" value="{{ c.name }}" class="form-control form-control-sm" required></div>
+                    <div class="col-md-6"><label class="form-label small">Tamil Name</label><input name="name_ta" value="{{ c.name_ta or '' }}" class="form-control form-control-sm"></div>
+                    <div class="col-md-6"><label class="form-label small">Scientific Name</label><input name="scientific_name" value="{{ c.scientific_name or '' }}" class="form-control form-control-sm"></div>
+                    <div class="col-md-6"><label class="form-label small">Season</label><input name="season" value="{{ c.season or '' }}" class="form-control form-control-sm"></div>
+                    <div class="col-12"><label class="form-label small">Climate</label><input name="climate" value="{{ c.climate or '' }}" class="form-control form-control-sm"></div>
+                    <div class="col-12"><label class="form-label small">Icon Class</label><input name="image_icon" value="{{ c.image_icon }}" class="form-control form-control-sm"></div>
+                    <div class="col-12"><label class="form-label small">Description</label><textarea name="description" rows="2" class="form-control form-control-sm">{{ c.description or '' }}</textarea></div>
+                    <div class="col-12 form-check ms-2"><input class="form-check-input" type="checkbox" name="is_active" {{ 'checked' if c.is_active else '' }}><label class="form-check-label small">Active</label></div>
+                  </div>
+                  <div class="modal-footer"><button type="submit" class="btn btn-agro btn-sm">Save Changes</button></div>
+                </form>
+              </div>
+            </div>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

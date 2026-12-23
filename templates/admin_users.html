@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}User Management — AgroAI{% endblock %}
+{% block page_heading %}User Management{% endblock %}
+
+{% block content %}
+<form method="GET" class="agro-card p-3 mb-4">
+  <div class="row g-2 align-items-center">
+    <div class="col-md-8">
+      <input type="text" name="q" value="{{ search }}" class="form-control" placeholder="Search by name, email, or location...">
+    </div>
+    <div class="col-md-4 d-flex gap-2">
+      <button type="submit" class="btn btn-agro flex-grow-1">Search Users</button>
+      <a href="{{ url_for('admin_users') }}" class="btn btn-light border">Reset</a>
+    </div>
+  </div>
+</form>
+
+<div class="agro-card overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-agro table-hover mb-0">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Location / Phone</th>
+          <th>Role</th>
+          <th>Detections</th>
+          <th>Status</th>
+          <th>Joined</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <span class="avatar-circle">{{ u.initials }}</span>
+              <div>
+                <div class="fw-semibold">{{ u.full_name }}</div>
+                <div class="small text-muted">{{ u.email }}</div>
+              </div>
+            </div>
+          </td>
+          <td class="small">
+            <div>{{ u.location or '—' }}</div>
+            <div class="text-muted">{{ u.phone or '' }}</div>
+          </td>
+          <td>
+            <form method="POST" action="{{ url_for('admin_change_role', user_id=u.id) }}" class="d-inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <select name="role" class="form-select form-select-sm" style="width:110px;" onchange="this.form.submit()" {{ 'disabled' if u.id == current_user.id else '' }}>
+                <option value="farmer" {{ 'selected' if u.role == 'farmer' else '' }}>Farmer</option>
+                <option value="admin" {{ 'selected' if u.role == 'admin' else '' }}>Admin</option>
+              </select>
+            </form>
+          </td>
+          <td><span class="badge badge-soft-info rounded-pill">{{ u.detections.count() }}</span></td>
+          <td>
+            <span class="badge rounded-pill {{ 'badge-soft-success' if u.is_active else 'badge-soft-danger' }}">
+              {{ 'Active' if u.is_active else 'Inactive' }}
+            </span>
+          </td>
+          <td class="small text-muted">{{ u.created_at.strftime('%Y-%m-%d') }}</td>
+          <td class="text-end">
+            {% if u.id != current_user.id %}
+            <form method="POST" action="{{ url_for('admin_toggle_user', user_id=u.id) }}" class="d-inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm {{ 'btn-outline-danger' if u.is_active else 'btn-outline-success' }}">
+                {{ 'Deactivate' if u.is_active else 'Activate' }}
+              </button>
+            </form>
+            {% else %}
+              <span class="small text-muted">Current</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% set public_layout = true %}
+{% block title %}{{ t('nav_register') }} — AgroAI{% endblock %}
+
+{% block public_content %}
+<div class="container auth-wrapper">
+  <div class="row justify-content-center w-100">
+    <div class="col-lg-10 col-xl-9">
+      <div class="agro-card overflow-hidden shadow-lg border-0">
+        <div class="row g-0">
+          <div class="col-md-4 auth-side-panel d-flex flex-column justify-content-between">
+            <div>
+              <div class="d-flex align-items-center gap-2 mb-4">
+                <img src="{{ url_for('static', filename='images/agro-logo.svg') }}" width="36" alt="AgroAI">
+                <span class="fw-bold fs-4">AgroAI</span>
+              </div>
+              <h4 class="fw-bold mb-2">Join Smart Farming</h4>
+              <p class="small opacity-75">
+                Get early crop disease insights, English &amp; Tamil treatment guidance, and your own
+                crop health analytics dashboard.
+              </p>
+            </div>
+            <ul class="list-unstyled small opacity-90 mb-0">
+              <li class="mb-2"><i class="fa-solid fa-check-circle me-2 text-warning"></i>Secure password hashing</li>
+              <li class="mb-2"><i class="fa-solid fa-check-circle me-2 text-warning"></i>Personal detection history</li>
+              <li><i class="fa-solid fa-check-circle me-2 text-warning"></i>Downloadable PDF reports</li>
+            </ul>
+          </div>
+
+          <div class="col-md-8 p-4 p-md-5 bg-white">
+            <h4 class="fw-bold mb-1">{{ t('nav_register') }}</h4>
+            <p class="text-muted small mb-4">Create your farmer account in less than a minute.</p>
+
+            <form method="POST" action="{{ url_for('register') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label for="full_name" class="form-label fw-semibold small">Full Name *</label>
+                  <input type="text" class="form-control" id="full_name" name="full_name" value="{{ form.get('full_name', '') }}" required minlength="2">
+                </div>
+                <div class="col-md-6">
+                  <label for="email" class="form-label fw-semibold small">Email Address *</label>
+                  <input type="email" class="form-control" id="email" name="email" value="{{ form.get('email', '') }}" required>
+                </div>
+                <div class="col-md-6">
+                  <label for="phone" class="form-label fw-semibold small">Phone Number</label>
+                  <input type="text" class="form-control" id="phone" name="phone" value="{{ form.get('phone', '') }}" placeholder="+91-XXXXXXXXXX">
+                </div>
+                <div class="col-md-6">
+                  <label for="location" class="form-label fw-semibold small">Farm Location / District</label>
+                  <input type="text" class="form-control" id="location" name="location" value="{{ form.get('location', '') }}" placeholder="e.g. Coimbatore, TN">
+                </div>
+                <div class="col-md-12">
+                  <label for="preferred_language" class="form-label fw-semibold small">Preferred Language</label>
+                  <select class="form-select" id="preferred_language" name="preferred_language">
+                    <option value="en" {{ 'selected' if form.get('preferred_language', lang) == 'en' else '' }}>English</option>
+                    <option value="ta" {{ 'selected' if form.get('preferred_language', lang) == 'ta' else '' }}>தமிழ் (Tamil)</option>
+                  </select>
+                </div>
+                <div class="col-md-6">
+                  <label for="password" class="form-label fw-semibold small">Password * (min 8 chars)</label>
+                  <input type="password" class="form-control" id="password" name="password" required minlength="8">
+                </div>
+                <div class="col-md-6">
+                  <label for="confirm_password" class="form-label fw-semibold small">Confirm Password *</label>
+                  <input type="password" class="form-control" id="confirm_password" name="confirm_password" required minlength="8">
+                </div>
+              </div>
+
+              <button type="submit" class="btn btn-agro w-100 py-2 mt-4">
+                <i class="fa-solid fa-user-plus me-2"></i>{{ t('nav_register') }}
+              </button>
+            </form>
+
+            <p class="text-center small text-muted mt-4 mb-0">
+              Already have an account?
+              <a href="{{ url_for('login') }}" class="fw-bold text-success">{{ t('nav_login') }}</a>
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

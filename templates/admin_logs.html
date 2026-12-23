@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Admin Activity Logs — AgroAI{% endblock %}
+{% block page_heading %}Admin Activity Logs{% endblock %}
+
+{% block content %}
+<div class="agro-card overflow-hidden">
+  {% if logs %}
+  <div class="table-responsive">
+    <table class="table table-agro mb-0">
+      <thead><tr><th>Admin</th><th>Action</th><th>Target</th><th>Details</th><th>IP</th><th>Timestamp (UTC)</th></tr></thead>
+      <tbody>
+        {% for log in logs %}
+        <tr>
+          <td class="small fw-semibold">{{ log.admin.full_name }}</td>
+          <td><span class="badge badge-soft-info rounded-pill">{{ log.action }}</span></td>
+          <td class="small">{{ log.target_type }}{% if log.target_id %} #{{ log.target_id }}{% endif %}</td>
+          <td class="small">{{ log.details or '—' }}</td>
+          <td class="small text-muted">{{ log.ip_address or '—' }}</td>
+          <td class="small text-muted">{{ log.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="text-center py-5 text-muted">No administrative actions have been recorded yet.</div>
+  {% endif %}
+</div>
+{% endblock %}

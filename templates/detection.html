@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}{{ t('detect_title') }} — AgroAI{% endblock %}
+{% block page_heading %}{{ t('detect_title') }}{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="agro-card p-4">
+      <h4 class="fw-bold mb-1">{{ t('detect_title') }}</h4>
+      <p class="text-muted small mb-4">{{ t('detect_subtitle') }}</p>
+
+      {% if not model_status.ready %}
+      <div class="alert alert-warning border-0 rounded-3 small mb-4">
+        <i class="fa-solid fa-triangle-exclamation me-2"></i>
+        <strong>{{ t('model_missing_title') }}:</strong> {{ model_status.reason }}
+        Predictions are strictly disabled until a trained <code>.keras</code> model is present.
+      </div>
+      {% endif %}
+
+      <div id="uploadClientError" class="alert alert-danger border-0 rounded-3 small d-none"></div>
+
+      <form method="POST" action="{{ url_for('detect') }}" enctype="multipart/form-data" id="detectionForm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="file" name="leaf_image" id="leafImageInput" accept=".jpg,.jpeg,.png,image/jpeg,image/png" class="d-none">
+
+        <div class="upload-zone" id="uploadZone" tabindex="0" role="button" aria-label="Upload plant leaf image">
+          <div class="upload-icon-circle">
+            <i class="fa-solid fa-cloud-arrow-up"></i>
+          </div>
+          <h5 class="fw-bold mb-1 text-dark">{{ t('drop_prompt') }}</h5>
+          <p class="text-muted small mb-3">{{ t('drop_hint') }}</p>
+          <span class="badge badge-soft-success rounded-pill px-3 py-2">JPG · JPEG · PNG · Max 5 MB</span>
+        </div>
+
+        <div id="previewWrapper" class="d-none mb-3">
+          <img id="previewImage" src="" alt="Selected leaf preview" class="preview-frame mb-2">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span class="small text-muted" id="fileMeta"></span>
+            <button type="button" class="btn btn-sm btn-outline-danger" id="removeImageBtn">
+              <i class="fa-solid fa-trash-can me-1"></i>{{ t('remove_image') }}
+            </button>
+          </div>
+        </div>
+
+        <div class="mt-3">
+          <label for="notes" class="form-label fw-semibold small">Optional Field Notes (plot, weather, age)</label>
+          <textarea class="form-control" id="notes" name="notes" rows="2" placeholder="e.g., Lower tomato leaf from Plot B after morning rain..."></textarea>
+        </div>
+
+        <button type="submit"
+                id="analyzeSubmitBtn"
+                class="btn btn-agro btn-lg w-100 mt-4"
+                data-model-ready="{{ 'true' if model_status.ready else 'false' }}"
+                data-analyzing="{{ t('analyzing_text') }}"
+                disabled>
+          <i class="fa-solid fa-wand-magic-sparkles me-2"></i>{{ t('analyze_btn') }}
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="agro-card p-4 mb-4">
+      <h6 class="fw-bold text-success mb-3"><i class="fa-solid fa-lightbulb me-2"></i>{{ t('tips_title') }}</h6>
+      <ul class="list-unstyled small text-muted mb-0" style="line-height:1.8;">
+        <li class="mb-2"><i class="fa-solid fa-check text-success me-2"></i>{{ t('tip_1') }}</li>
+        <li class="mb-2"><i class="fa-solid fa-check text-success me-2"></i>{{ t('tip_2') }}</li>
+        <li class="mb-2"><i class="fa-solid fa-check text-success me-2"></i>{{ t('tip_3') }}</li>
+        <li><i class="fa-solid fa-check text-success me-2"></i>{{ t('tip_4') }}</li>
+      </ul>
+    </div>
+
+    <div class="agro-card p-4" style="background:var(--agro-mint-bg);">
+      <h6 class="fw-bold text-success mb-2"><i class="fa-solid fa-seedling me-2"></i>Supported Crops</h6>
+      <div class="d-flex flex-column gap-2">
+        {% for c in crops %}
+          <div class="d-flex align-items-center justify-content-between bg-white p-2 px-3 rounded-3 border">
+            <span class="small fw-semibold"><i class="fa-solid {{ c.image_icon }} text-success me-2"></i>{{ c.localized_name(lang) }}</span>
+            <span class="badge badge-soft-success rounded-pill">{{ c.diseases.count() }} classes</span>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

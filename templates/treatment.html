@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% set public_layout = not current_user %}
+{% block title %}{{ t('nav_treatments') }} — AgroAI{% endblock %}
+{% block page_heading %}{{ t('nav_treatments') }}{% endblock %}
+
+{% macro treatment_body() %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="agro-card p-3">
+      <h6 class="fw-bold text-success px-2 mb-3"><i class="fa-solid fa-list-check me-2"></i>Select Crop Disease</h6>
+      <div class="list-group list-group-flush" style="max-height:580px;overflow-y:auto;">
+        {% for d in diseases %}
+          <a href="{{ url_for('treatments', disease_id=d.id) }}"
+             class="list-group-item list-group-item-action rounded-3 mb-1 border-0 {{ 'active bg-success text-white' if selected and selected.id == d.id else '' }}">
+            <div class="d-flex justify-content-between align-items-center gap-2">
+              <div class="small fw-semibold">{{ d.localized('name', lang) }}</div>
+              <span class="badge {{ 'bg-light text-success' if selected and selected.id == d.id else 'badge-soft-success' }} rounded-pill" style="font-size:0.65rem;">
+                {{ d.crop.localized_name(lang) }}
+              </span>
+            </div>
+          </a>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    {% if selected %}
+      {% set tr = selected.treatment %}
+      <div class="agro-card p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+          <div>
+            <span class="badge badge-soft-success rounded-pill mb-1">{{ selected.crop.localized_name(lang) }}</span>
+            <h3 class="fw-bold mb-1">{{ selected.localized('name', lang) }}</h3>
+          </div>
+          <span class="badge bg-{{ selected.severity_badge }} rounded-pill px-3 py-2">{{ selected.severity_level }} Severity</span>
+        </div>
+
+        {% if tr %}
+          <div class="row g-3">
+            <div class="col-12">
+              <div class="p-3 rounded-3" style="background:var(--agro-mint-bg);border-left:4px solid var(--agro-forest);">
+                <h6 class="fw-bold text-success mb-1"><i class="fa-solid fa-list-ol me-2"></i>{{ t('tab_management') }}</h6>
+                <p class="small mb-0">{{ tr.localized('management_practices', lang) }}</p>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="p-3 rounded-3 h-100 treatment-box-organic">
+                <h6 class="fw-bold text-success mb-1"><i class="fa-solid fa-leaf me-2"></i>{{ t('tab_organic') }}</h6>
+                <p class="small mb-0">{{ tr.localized('organic_treatment', lang) }}</p>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="p-3 rounded-3 h-100 treatment-box-chemical">
+                <h6 class="fw-bold mb-1 treatment-chemical-heading"><i class="fa-solid fa-flask me-2"></i>{{ t('tab_chemical') }}</h6>
+                <p class="small mb-0">{{ tr.localized('chemical_guidance', lang) }}</p>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="p-3 rounded-3 h-100 bg-light border">
+                <h6 class="fw-bold text-dark mb-1"><i class="fa-solid fa-shield-halved text-success me-2"></i>{{ t('tab_prevention') }}</h6>
+                <p class="small mb-0">{{ tr.localized('preventive_practices', lang) }}</p>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="p-3 rounded-3 h-100 bg-light border">
+                <h6 class="fw-bold text-dark mb-1"><i class="fa-solid fa-droplet text-primary me-2"></i>{{ t('tab_irrigation') }}</h6>
+                <p class="small mb-0">{{ tr.localized('irrigation_care', lang) }}</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="alert alert-warning border-0 small mt-4 mb-2">
+            <strong><i class="fa-solid fa-triangle-exclamation me-1"></i>{{ t('safety_disclaimer') }}:</strong>
+            {{ tr.localized('safety_note', lang) }}
+          </div>
+          {% if tr.reviewed_source %}
+            <div class="small text-muted fst-italic">Reference Source: {{ tr.reviewed_source }}</div>
+          {% endif %}
+        {% else %}
+          <div class="alert alert-info border-0 small">No treatment record is currently entered for this disease.</div>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endmacro %}
+
+{% block content %}{{ treatment_body() }}{% endblock %}
+{% block public_content %}<div class="container py-5">{{ treatment_body() }}</div>{% endblock %}
